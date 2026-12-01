@@ -1,17 +1,132 @@
-	.pos 0 
-init:	irmovl Stack, %esp  	# Set up stack pointer  
-	irmovl Stack, %ebp  	# Set up base pointer   
-	call Main		# Execute main program
-	halt			# Terminate program 
+# CSCI 304 Lab 3 Part 2 - Luka He & Scarlett ___
+# Raises each (num, power) pair in array to a power.
+# Result of each pair is returned in %eax (see RESULT comment in get_pair).
 
-Main:	pushl %ebp 
+	.pos 0
+init:	irmovl Stack, %esp  	# Set up stack pointer
+	irmovl Stack, %ebp  	# Set up base pointer
+	call main		# Execute main program
+	halt			# Terminate program
+
+# ===================== INPUT DATA =====================
+	.align 4
+array:	.long 2			# pair 1: 2^4 = 16
+	.long 4
+	.long 5			# pair 2: 5^3 = 125
+	.long 3
+	.long 6			# pair 3: 6^2 = 36
+	.long 2
+npairs:	.long 3			# number of pairs in array
+
+# ===================== main =====================
+# main(): get_pair(input_array, num_pairs)
+main:	pushl %ebp
 	rrmovl %esp,%ebp
 
+	irmovl npairs, %edx
+	mrmovl 0(%edx), %eax	# eax = num_pairs
+	pushl %eax		# arg 2 = num_pairs (pushed first)
+	irmovl array, %edx
+	pushl %edx		# arg 1 = &input_array
+	call get_pair
 
 	rrmovl %ebp,%esp
 	popl %ebp
-	ret 
+	ret
+
+# ===================== get_pair =====================
+# get_pair(input_data, num_data): calls raise2pwr on each pair
+get_pair:
+	pushl %ebp
+	rrmovl %esp,%ebp
+	pushl %ebx		# save callee-saved registers
+	pushl %esi
+	pushl %edi
+
+	mrmovl 8(%ebp), %ebx	# ebx = input_data (pointer)
+	mrmovl 12(%ebp), %edi	# edi = num_data
+	irmovl $1, %esi		# x = 1
+GPLoop:	rrmovl %esi, %ecx
+	subl %edi, %ecx		# ecx = x - num_data
+	jg GPEnd		# x > num_data -> done
+	mrmovl 4(%ebx), %eax	# eax = *(input_data+1) = power
+	pushl %eax		# arg 2 = power
+	mrmovl 0(%ebx), %eax	# eax = *input_data = num
+	pushl %eax		# arg 1 = num
+	call raise2pwr
+	# ****************************************************
+	# RESULT: %eax = output_data = num^power for this pair
+	# ****************************************************
+	irmovl $8, %ecx
+	addl %ecx, %esp		# remove the 2 args from stack
+	addl %ecx, %ebx		# input_data += 2 (2 ints = 8 bytes)
+	irmovl $1, %ecx
+	addl %ecx, %esi		# x++
+	jmp GPLoop
+
+GPEnd:	popl %edi		# restore saved registers
+	popl %esi
+	popl %ebx
+	rrmovl %ebp,%esp
+	popl %ebp
+	ret
+
+# ===================== raise2pwr =====================
+# raise2pwr(num, power): result = 1; repeat power times: result = mul_op(result, num)
+raise2pwr:
+	pushl %ebp
+	rrmovl %esp,%ebp
+	pushl %ebx		# save callee-saved registers
+	pushl %esi
+	pushl %edi
+
+	irmovl $1, %ebx		# ebx = result = 1
+	irmovl $1, %esi		# esi = i = 1
+	mrmovl 12(%ebp), %edi	# edi = power
+RPLoop:	rrmovl %esi, %ecx
+	subl %edi, %ecx		# ecx = i - power
+	jg RPEnd		# i > power -> done
+	mrmovl 8(%ebp), %eax	# eax = num
+	pushl %eax		# arg 2 = num
+	pushl %ebx		# arg 1 = result
+	call mul_op		# eax = result * num
+	irmovl $8, %ecx
+	addl %ecx, %esp		# remove the 2 args from stack
+	rrmovl %eax, %ebx	# result = return value
+	irmovl $1, %ecx
+	addl %ecx, %esi		# i++
+	jmp RPLoop
+
+RPEnd:	rrmovl %ebx, %eax	# return result in eax
+	popl %edi		# restore saved registers
+	popl %esi
+	popl %ebx
+	rrmovl %ebp,%esp
+	popl %ebp
+	ret
+
+# ===================== mul_op =====================
+# mul_op(i, j): returns i * j by adding i to itself j times
+mul_op:	pushl %ebp
+	rrmovl %esp,%ebp
+	pushl %ebx		# ebx is callee-saved
+
+	mrmovl 8(%ebp), %edx	# edx = i
+	mrmovl 12(%ebp), %ecx	# ecx = j (counter)
+	irmovl $1, %ebx		# ebx = 1 (for counter--)
+	irmovl $0, %eax		# eax = 0
+MOLoop:	andl %ecx, %ecx
+	je MOEnd		# counter == 0 -> done
+	addl %edx, %eax		# eax += i
+	subl %ebx, %ecx		# counter--
+	jmp MOLoop
+
+MOEnd:	popl %ebx
+	rrmovl %ebp,%esp
+	popl %ebp
+	ret
 
 # The stack starts here and grows to lower addresses
-	.pos 0x1000		
-Stack:	 
+	.pos 0x1000
+Stack:
+
