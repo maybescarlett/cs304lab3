@@ -1,39 +1,62 @@
 CSCI 304 - Lab 3 README
 
 STUDENT NAMES
-    Luka He
-    Scarlett Seybold
+    Luka He 
+    Scarlett Seybold 
 
 EFFORT DISTRIBUTION
-    Luka He: 50% - lab3p1.ys (Main, Mul), raise2pwr, mul_op,
-    testing lab3p2.ys
-    Scarlett Seybold: 50% - lab3p2.ys setup and data, main, get_pair,
-    merging lab3p2.ys, testing lab3p1.ys, README, extra credit
+    Luka He: 50% - lab3p1.ys (Main, Mul), README, extra credit
+    Scarlett Seybold: 50% - lab3p2.ys (main, get_pair, raise2pwr, mul_op),
+    final testing, submission
 
 TOTAL TIME TO COMPLETE THE LAB
     4 hours
 
 CONCERNS, INTERESTING PROBLEMS, AND DISCOVERIES
-    - yas gave a "Can't find label" error for Stack bc the file
-      didn't end w/ a newline after the last label
-        Adding an empty line at the end of the file fixed it
-    - Y86 has no multiply or compare instructions, so mul_op uses
-      repeated addition + the loops compare values using subl and
-      the condition flags
-    - get_pair + raise2pwr save %ebx, %esi, and %edi on the stack
-      bc their values need to survive function calls\
-      - These registers do not appear in yis's register changes, which shows
+    - The lab sheet lists 12! as 43,545,600, but the correct value is
+      479,001,600, which is what our program produces (0x1c8cfc00).
+    - yis only shows the final registers, so Part 1 also copies each
+      answer into a Results array at 0x800. That way every n! shows up
+      under "Changes to memory", not just the last one.
+    - yas gave a "Can't find label" error for Stack because the file
+      didn't end with a newline after the last label. Adding an empty
+      line at the end of the file fixed it.
+    - Y86 has no multiply or compare instructions, so Mul and mul_op use
+      repeated addition, and the loops compare values using subl and
+      the condition flags.
+    - Functions that keep values across calls (Main in Part 1, get_pair
+      and raise2pwr in Part 2) save %ebx, %esi, and %edi on the stack,
+      since a called function may overwrite %eax, %ecx, and %edx. These
+      registers do not appear in yis's register changes, which shows
       they were restored correctly.
 
 DIRECTIONS TO RUN
-
-Part 1: yas lab3p1.ys && yis lab3p1.yo
+    Part 1: yas lab3p1.ys && yis lab3p1.yo
       The answers for each input appear under "Changes to memory"
       at addresses 0x0800 and up (0x78 = 120, 0x1c8cfc00 = 479001600,
-      0x6 = 6, 0x1 = 1)
-Part 2: yas lab3p2.ys && yis lab3p2.yo
-      %eax holds the result of the last pair at the end
-      (0x24 = 36). Each pair's result is in %eax after each call
-      to raise2pwr (see the RESULT comment in get_pair)
-    - To test new data, edit the Input list in lab3p1.ys, or array
-      and npairs in lab3p2.ys, then run the commands again.
+      0x6 = 6, 0x1 = 1).
+    Part 2: yas lab3p2.ys && yis lab3p2.yo
+      %eax holds the result of the last pair at the end (0x24 = 36).
+      Each pair's result is in %eax after each call to raise2pwr
+      (see the RESULT comment in get_pair).
+    To test new data, edit the Input list in lab3p1.ys, or array and
+    npairs in lab3p2.ys, then run the commands again.
+
+EXTRA CREDIT
+    I compiled lab3p2.c to IA32 assembly with -O0, -O1, and -O2 (with
+    the printf uncommented) and compared the three outputs. Since the
+    32-bit stdio.h was missing on the lab machine, I declared printf by
+    hand, which is enough for gcc -S because it only generates assembly
+    and doesn't link. At -O0, every function built a full stack frame,
+    and local variables and arguments were read and written in memory
+    instead of being kept in registers (for example, k in mul_op is
+    stored at -4(%ebp)). Every function call also happened exactly as
+    written in the C code. At -O1, there was no frame pointer and values
+    stayed in registers. mul_op's add loop became a real multiply (imull
+    and leal), and mul_op was inlined into raise2pwr, though a leftover
+    loop that does nothing was still there. At -O2, that leftover loop
+    was removed, and both raise2pwr and mul_op were inlined into
+    get_pair, so the only call left inside its loop was printf. When I
+    commented printf back out, get_pair compiled to just ret: the
+    results were never used, so the compiler deleted the work entirely
+    (dead code elimination).
