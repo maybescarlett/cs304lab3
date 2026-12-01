@@ -5,17 +5,74 @@ init:	irmovl Stack, %esp  	# Set up stack pointer
 	halt			# Terminate program 
 
 .align 4
-Input: .long 0x5
-       .long 0xc
-       .long 0x3
-Done:  .long 0xFFFFFFFF
+Input:	.long 0x5		# 5!  = 120        (0x78)
+	.long 0xc		# 12! = 479001600  (0x1c8cfc00)
+	.long 0x3		# 3!  = 6
+	.long 0x1		# 1!  = 1
+Done:	.long 0xFFFFFFFF	# -1 = end of the input
 
-Main:	pushl %ebp 
+Main:	pushl %ebp
 	rrmovl %esp,%ebp
- 
+	pushl %ebx		# save ebx
+	pushl %esi		# save esi
+	pushl %edi		#pointer for Results
+	irmovl Input, %ebx	# ebx = address of first input
+	irmovl Results, %edi	# edi = where answers are stored
+NextIn:	mrmovl 0(%ebx), %ecx	# ecx = current input n
+	andl %ecx, %ecx		# set flags from n
+	jl Finish		# n is -1 -> done
+	irmovl $1, %eax		# result = 1
+	irmovl $2, %esi		# i = 2
+Loop:	mrmovl 0(%ebx), %ecx	# re-read n
+	subl %esi, %ecx		# ecx = n - i
+	jl Save			# i > n -> this n! is done
+	pushl %esi		# arg 2 = i
+	pushl %eax		# arg 1 = result
+	call Mul		# eax = result * i
+	popl %ecx		# throw away the 2 args
+	popl %ecx
+	irmovl $1, %ecx
+	addl %ecx, %esi		# i++
+	jmp Loop
+Save:	# ****************************************************
+	# *** RESULT: %eax now holds n! for this input n.  ***
+	# *** Also copied to Results so every answer shows ***
+	# *** under "Changes to memory".                   ***
+	# ****************************************************
+	rmmovl %eax, 0(%edi)	# Results[k] = n!
+	irmovl $4, %ecx
+	addl %ecx, %ebx		# next input
+	addl %ecx, %edi		# next Results slot
+	jmp NextIn
+Finish:	popl %edi
+	popl %esi		# restore esi first
+	popl %ebx		# restore ebx
 	rrmovl %ebp,%esp
 	popl %ebp
-	ret 
+	ret
+
+Mul:	pushl %ebp
+	rrmovl %esp,%ebp
+	pushl %ebx		# save ebx before using it  
+	mrmovl 8(%ebp), %edx		# edx = a
+	mrmovl 12(%ebp), %ecx		# ecx = b (countdown)
+	irmovl $1, %ebx		#ebx = 1
+	irmovl $0, %eax		#eax = 0 (total)
+
+MulLp:	andl %ecx, %ecx		# is the counter 0?
+	je MulEnd		# yes -> done
+	addl %edx, %eax		# total += a
+	subl %ebx, %ecx		# counter -= 1
+	jmp MulLp		# go check again
+
+MulEnd:	popl %ebx
+	rrmovl %ebp,%esp
+	popl %ebp
+	ret
+
+# Answers are stored here, one .long per input
+	.pos 0x800
+Results:
 
 # The stack starts here and grows to lower addresses
 	.pos 0x1000		
