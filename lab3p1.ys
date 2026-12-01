@@ -1,5 +1,5 @@
 # CSCI 304 Lab 3 Part 1 - lab3p1.ys
-# Luka He & Scarlett Spano
+# Luka He & Scarlett Seybold
 # Computes n! (1*2*...*n) for each input using repeated addition,
 # since Y86 has no multiply. Each answer is in %eax at the RESULT
 # comment and is also copied to Results (0x800).
