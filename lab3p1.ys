@@ -1,3 +1,9 @@
+# CSCI 304 Lab 3 Part 1 - lab3p1.ys
+# Luka He & Scarlett Spano
+# Computes n! (1*2*...*n) for each input using repeated addition,
+# since Y86 has no multiply. Each answer is in %eax at the RESULT
+# comment and is also copied to Results (0x800).
+
 	.pos 0 
 init:	irmovl Stack, %esp  	# Set up stack pointer  
 	irmovl Stack, %ebp  	# Set up base pointer   
@@ -15,7 +21,7 @@ Main:	pushl %ebp
 	rrmovl %esp,%ebp
 	pushl %ebx		# save ebx
 	pushl %esi		# save esi
-	pushl %edi		#pointer for Results
+	pushl %edi		# save edi
 	irmovl Input, %ebx	# ebx = address of first input
 	irmovl Results, %edi	# edi = where answers are stored
 NextIn:	mrmovl 0(%ebx), %ecx	# ecx = current input n
@@ -44,13 +50,15 @@ Save:	# ****************************************************
 	addl %ecx, %ebx		# next input
 	addl %ecx, %edi		# next Results slot
 	jmp NextIn
-Finish:	popl %edi
-	popl %esi		# restore esi first
-	popl %ebx		# restore ebx
+Finish:	popl %edi		# restore in reverse order
+	popl %esi		
+	popl %ebx		
 	rrmovl %ebp,%esp
 	popl %ebp
 	ret
 
+# Mul(a, b): returns a * b in %eax by adding a to itself b times
+#   8(%ebp) = a, 12(%ebp) = b
 Mul:	pushl %ebp
 	rrmovl %esp,%ebp
 	pushl %ebx		# save ebx before using it  
